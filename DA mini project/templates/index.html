@@ -1,0 +1,138 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Global Migration Insights</title>
+    <meta name="description" content="Advanced analysis and visualization of global migration trends.">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+    <!-- Plotly.js -->
+    <script src="https://cdn.plot.ly/plotly-latest.min.js"></script>
+</head>
+<body>
+    <div class="bg-orb orb-1"></div>
+    <div class="bg-orb orb-2"></div>
+
+    <header>
+        <h1>Global Migration Insights</h1>
+        <p>Interactive exploration of net migration trends across countries over the past two decades.</p>
+    </header>
+
+    <main>
+        <div class="controls-container">
+            <div class="control-group">
+                <label for="countrySelect">Select Country</label>
+                <select id="countrySelect">
+                    {% for country in countries %}
+                        <option value="{{ country }}" {% if country == 'United States' %}selected{% endif %}>{{ country }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            
+            <div class="control-group">
+                <label for="yearSelect">Select Year</label>
+                <select id="yearSelect">
+                    {% for year in years|reverse %}
+                        <option value="{{ year }}">{{ year }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+        </div>
+
+        <div class="dashboard-grid">
+            <!-- Map Card -->
+            <div class="chart-card full-width" id="mapCard">
+                <div class="loader"></div>
+                <div id="mapChart" class="chart-container"></div>
+            </div>
+
+            <!-- Trend Card -->
+            <div class="chart-card" id="trendCard">
+                <div class="loader"></div>
+                <div id="trendChart" class="chart-container"></div>
+            </div>
+
+            <!-- Top Countries Card -->
+            <div class="chart-card" id="topCard">
+                <div class="loader"></div>
+                <div id="topChart" class="chart-container"></div>
+            </div>
+        </div>
+    </main>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            const countrySelect = document.getElementById('countrySelect');
+            const yearSelect = document.getElementById('yearSelect');
+
+            const loadTrend = async (country) => {
+                const card = document.getElementById('trendCard');
+                card.classList.add('loading');
+                try {
+                    const response = await fetch(`/api/trend/${encodeURIComponent(country)}`);
+                    const data = await response.json();
+                    Plotly.newPlot('trendChart', data.data, data.layout, {responsive: true});
+                } catch (e) {
+                    console.error("Error loading trend chart:", e);
+                } finally {
+                    card.classList.remove('loading');
+                }
+            };
+
+            const loadMap = async (year) => {
+                const card = document.getElementById('mapCard');
+                card.classList.add('loading');
+                try {
+                    const response = await fetch(`/api/map/${year}`);
+                    const data = await response.json();
+                    Plotly.newPlot('mapChart', data.data, data.layout, {responsive: true});
+                } catch (e) {
+                    console.error("Error loading map:", e);
+                } finally {
+                    card.classList.remove('loading');
+                }
+            };
+
+            const loadTopCountries = async (year) => {
+                const card = document.getElementById('topCard');
+                card.classList.add('loading');
+                try {
+                    const response = await fetch(`/api/top/${year}`);
+                    const data = await response.json();
+                    Plotly.newPlot('topChart', data.data, data.layout, {responsive: true});
+                } catch (e) {
+                    console.error("Error loading top countries:", e);
+                } finally {
+                    card.classList.remove('loading');
+                }
+            };
+
+            // Initial load
+            if (countrySelect.value) loadTrend(countrySelect.value);
+            if (yearSelect.value) {
+                loadMap(yearSelect.value);
+                loadTopCountries(yearSelect.value);
+            }
+
+            // Event Listeners
+            countrySelect.addEventListener('change', (e) => {
+                loadTrend(e.target.value);
+            });
+
+            yearSelect.addEventListener('change', (e) => {
+                const year = e.target.value;
+                loadMap(year);
+                loadTopCountries(year);
+            });
+            
+            // Handle window resize
+            window.addEventListener('resize', () => {
+                Plotly.PlotsResize(document.getElementById('mapChart'));
+                Plotly.PlotsResize(document.getElementById('trendChart'));
+                Plotly.PlotsResize(document.getElementById('topChart'));
+            });
+        });
+    </script>
+</body>
+</html>
